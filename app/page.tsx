@@ -31,6 +31,7 @@ import { FamilyLessons } from './family-lessons';
 import { VowelLessons } from './vowel-lessons';
 import { DictionaryPage } from './dictionary-page';
 import { speakPersian, SpeechPreferences } from './persian-speech';
+import { activePersianFont, PersianFontPicker, persianFontFaces, persianFonts, type PersianFontId } from './persian-fonts';
 
 type Mode = 'learn' | 'trace' | 'families' | 'vowels' | 'dictionary' | 'review' | 'quiz';
 export const dynamic = 'force-static';
@@ -89,10 +90,12 @@ export default function Home() {
   const [quizAnswer, setQuizAnswer] = useState<number | null>(null);
   const [quizScore, setQuizScore] = useState(0);
   const [quizTotal, setQuizTotal] = useState(0);
+  const [persianFont, setPersianFont] = useState<PersianFontId>('modern');
 
   const current = alphabet[selectedIndex];
   const currentExamples = examplesForPosition(current.letter, activePosition);
   const currentForms = letterForms(current.letter, current.connectsLeft);
+  const activeFont = activePersianFont(persianFont);
   const progress = Math.round((learned.length / alphabet.length) * 100);
 
   useEffect(() => {
@@ -220,6 +223,7 @@ export default function Home() {
 
   return (
     <main className="min-h-screen bg-[#f7f5ef] pb-20 text-[#26362f] md:pb-0">
+      <style>{persianFontFaces}</style>
       <header className="sticky top-0 z-30 border-b border-[#dedbd0] bg-[#fbfaf6]/90 backdrop-blur-xl">
         <div className="mx-auto flex h-[76px] max-w-[1440px] items-center justify-between px-5 lg:px-10">
           <button className="flex items-center gap-3 text-left" onClick={() => setMode('learn')} aria-label="Go to learning mode">
@@ -277,7 +281,18 @@ export default function Home() {
                   <div className="absolute inset-0 opacity-25 [background-image:radial-gradient(circle_at_25%_22%,#f7c16c_0,transparent_25%),radial-gradient(circle_at_80%_78%,#74aa91_0,transparent_27%)]" />
                   <div className="relative text-center">
                     <span className="mb-3 block text-xs font-bold uppercase tracking-[.24em] text-[#a9c8b9]">Letter {selectedIndex + 1}</span>
-                    <div className="font-persian text-[190px] leading-[.95] text-[#fff7e8] drop-shadow-sm" dir="rtl">{current.letter}</div>
+                    {persianFont === 'compare' ? (
+                      <div className="mx-auto grid max-w-[240px] grid-cols-2 gap-2" dir="ltr" aria-label={`${current.name} in four Persian fonts`}>
+                        {persianFonts.map((font) => (
+                          <div key={font.id} className="rounded-2xl bg-white/10 px-2 py-2">
+                            <span className={`block text-[72px] text-[#fff7e8] ${font.id === 'nastaliq' ? 'py-3 leading-[1.35]' : 'leading-none'}`} dir="rtl" style={{ fontFamily: font.family }}>{current.letter}</span>
+                            <span className="mt-1 block text-[9px] font-bold uppercase tracking-[.12em] text-[#a9c8b9]">{font.label}</span>
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <div className={`text-[190px] text-[#fff7e8] drop-shadow-sm ${persianFont === 'nastaliq' ? 'py-8 leading-[1.25]' : 'leading-[.95]'}`} dir="rtl" style={{ fontFamily: activeFont.family }}>{current.letter}</div>
+                    )}
                     <p className="font-display mt-5 text-2xl font-bold">{current.name}</p>
                     <p className="mt-1 text-sm text-[#b9cdc3]">{current.sound}</p>
                   </div>
@@ -328,7 +343,7 @@ export default function Home() {
                             aria-label={selectable ? `Show ${form.label.toLowerCase()} position examples` : 'Isolated letter form'}
                             className={`rounded-xl border px-2 py-3 text-center transition ${active ? 'border-[#173e33] bg-[#173e33] shadow-md' : selectable ? 'border-[#e5e1d7] bg-white hover:-translate-y-0.5 hover:border-[#d49a50] hover:shadow-sm' : 'cursor-default border-[#e5e1d7] bg-[#f7f5ef]'}`}
                           >
-                            <div className={`font-persian min-h-11 text-4xl font-bold ${active ? 'text-white' : 'text-[#173e33]'}`} dir="rtl">{form.glyph}</div>
+                            <div className={`min-h-11 text-4xl font-bold ${active ? 'text-white' : 'text-[#173e33]'}`} dir="rtl" style={{ fontFamily: activeFont.family }}>{form.glyph}</div>
                             <p className={`mt-1 text-[10px] font-bold uppercase tracking-[.12em] ${active ? 'text-[#f4c982]' : 'text-[#727e76]'}`}>{form.label}</p>
                             <p className={`font-persian mt-0.5 text-[11px] ${active ? 'text-[#cce0d6]' : 'text-[#9b7a4d]'}`} dir="rtl">{form.persianLabel}</p>
                           </button>
@@ -355,7 +370,7 @@ export default function Home() {
                             <div className="grid min-h-24 place-items-center bg-[linear-gradient(145deg,#edf3ef,#f8f1e3)] text-5xl" role="img" aria-label={`Picture for ${example.meaning}`}>{example.picture}</div>
                             <div className="relative p-3 text-center">
                               <button onClick={() => void speakPersian(example.word)} className="absolute right-2 top-2 grid size-7 place-items-center rounded-full bg-[#edf3ef] text-[#2f5b49] hover:bg-[#dcebe2]" aria-label={`Hear ${example.word}`}><Volume2 className="size-3.5" /></button>
-                              <p className="font-persian text-2xl font-bold text-[#173e33]" dir="rtl">{example.word}</p>
+                              <p className="text-2xl font-bold text-[#173e33]" dir="rtl" style={{ fontFamily: activeFont.family }}>{example.word}</p>
                               <p className="mt-1 truncate text-xs font-bold text-[#46574e]">{example.transliteration}</p>
                               <p className="mt-0.5 truncate text-[11px] text-[#7b857e]">{example.meaning}</p>
                               <div className="mt-3 border-t border-[#eee9df] pt-2">
@@ -366,7 +381,8 @@ export default function Home() {
                                     return (
                                       <span
                                         key={`${letter}-${letterIndex}`}
-                                        className={`font-persian grid size-7 place-items-center rounded-md border text-lg font-bold ${isLessonLetter ? 'border-[#d59032] bg-[#f7d99f] text-[#5b390d]' : 'border-[#dfe5e1] bg-[#f5f8f6] text-[#24483a]'}`}
+                                        className={`grid size-7 place-items-center rounded-md border text-lg font-bold ${isLessonLetter ? 'border-[#d59032] bg-[#f7d99f] text-[#5b390d]' : 'border-[#dfe5e1] bg-[#f5f8f6] text-[#24483a]'}`}
+                                        style={{ fontFamily: activeFont.family }}
                                       >
                                         {letter}
                                       </span>
@@ -479,7 +495,7 @@ export default function Home() {
 
           {mode === 'dictionary' && <DictionaryPage />}
 
-          <AlphabetPanel selectedIndex={selectedIndex} learned={learned} onSelect={selectLetter} />
+          <AlphabetPanel selectedIndex={selectedIndex} learned={learned} onSelect={selectLetter} persianFont={persianFont} onFontChange={setPersianFont} />
         </div>
 
         <div className="mt-5 flex items-center justify-center gap-2 text-xs font-semibold text-[#89928c]">
@@ -522,7 +538,7 @@ function MobileMode({ active, icon, label, onClick }: { active: boolean; icon: R
   );
 }
 
-function AlphabetPanel({ selectedIndex, learned, onSelect }: { selectedIndex: number; learned: string[]; onSelect: (index: number) => void }) {
+function AlphabetPanel({ selectedIndex, learned, onSelect, persianFont, onFontChange }: { selectedIndex: number; learned: string[]; onSelect: (index: number) => void; persianFont: PersianFontId; onFontChange: (font: PersianFontId) => void }) {
   const [preview, setPreview] = useState<{ index: number; left: number; top: number; below: boolean } | null>(null);
   const previewTimer = useRef<number | null>(null);
 
@@ -554,6 +570,7 @@ function AlphabetPanel({ selectedIndex, learned, onSelect }: { selectedIndex: nu
 
   const previewLetter = preview ? alphabet[preview.index] : null;
   const joinedForms = previewLetter ? letterForms(previewLetter.letter, previewLetter.connectsLeft).slice(1) : [];
+  const activeFont = activePersianFont(persianFont);
 
   return (
     <aside className="rounded-[28px] border border-[#d8d5c9] bg-white/70 p-5 lg:self-start">
@@ -563,6 +580,9 @@ function AlphabetPanel({ selectedIndex, learned, onSelect }: { selectedIndex: nu
           <h2 className="font-display mt-1 text-xl font-bold">The alphabet</h2>
         </div>
         <span className="rounded-full bg-[#edf1eb] px-3 py-1 text-xs font-bold text-[#5e6c63]">{learned.length} / 32</span>
+      </div>
+      <div className="mt-4">
+        <PersianFontPicker value={persianFont} onChange={onFontChange} compact ariaLabel="Persian alphabet font" />
       </div>
       <div className="mt-5 grid grid-cols-8 gap-2 lg:grid-cols-4" dir="rtl">
         {alphabet.map((item, index) => {
@@ -577,9 +597,13 @@ function AlphabetPanel({ selectedIndex, learned, onSelect }: { selectedIndex: nu
               onMouseLeave={hidePreview}
               onFocus={(event) => showPreview(index, event.currentTarget, false)}
               onBlur={hidePreview}
-              className={`font-persian relative grid aspect-square place-items-center rounded-xl border text-2xl transition ${selectedIndex === index ? 'border-[#173e33] bg-[#173e33] text-white shadow-md' : 'border-[#e4e1d8] bg-[#fbfaf7] text-[#647069] hover:border-[#d39a55] hover:text-[#173e33]'}`}
+              className={`relative grid aspect-square place-items-center rounded-xl border transition ${selectedIndex === index ? 'border-[#173e33] bg-[#173e33] text-white shadow-md' : 'border-[#e4e1d8] bg-[#fbfaf7] text-[#647069] hover:border-[#d39a55] hover:text-[#173e33]'}`}
             >
-              {item.letter}
+              {persianFont === 'compare' ? (
+                <span className="grid grid-cols-2 gap-x-1 text-[13px] leading-4" aria-hidden="true">
+                  {persianFonts.map((font) => <span key={font.id} style={{ fontFamily: font.family }}>{item.letter}</span>)}
+                </span>
+              ) : <span className="text-2xl" style={{ fontFamily: activeFont.family }}>{item.letter}</span>}
               {done && selectedIndex !== index && <span className="absolute right-1 top-1 size-1.5 rounded-full bg-[#d58a34]" />}
             </button>
           );
@@ -597,7 +621,11 @@ function AlphabetPanel({ selectedIndex, learned, onSelect }: { selectedIndex: nu
           <div className="mt-2 grid grid-cols-3 gap-1.5">
             {joinedForms.map((form) => (
               <div key={form.label} className="rounded-xl bg-[#edf3ef] px-1 py-2 text-center">
-                <p className="font-persian text-2xl font-bold text-[#173e33]" dir="rtl">{form.glyph}</p>
+                {persianFont === 'compare' ? (
+                  <div className="grid grid-cols-2 gap-1" dir="rtl">
+                    {persianFonts.map((font) => <span key={font.id} className="text-lg font-bold text-[#173e33]" style={{ fontFamily: font.family }}>{form.glyph}</span>)}
+                  </div>
+                ) : <p className="text-2xl font-bold text-[#173e33]" dir="rtl" style={{ fontFamily: activeFont.family }}>{form.glyph}</p>}
                 <p className="mt-1 text-[10px] font-bold text-[#66736b]">{form.label}</p>
               </div>
             ))}

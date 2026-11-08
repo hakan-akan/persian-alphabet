@@ -1,14 +1,14 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { BookOpenText, ChevronLeft, ChevronRight, Eye, EyeOff, Languages, Search, Type } from 'lucide-react';
+import { BookOpenText, ChevronLeft, ChevronRight, Eye, EyeOff, Languages, Search } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { alphabet } from './alphabet';
 import { curatedLoanwords } from './curated-loanwords';
 import { turkishBridgeWords } from './turkish-bridge-words';
+import { activePersianFont, PersianFontPicker, persianFontFaces, persianFonts, type PersianFontId } from './persian-fonts';
 
 const pageSize = 12;
-const basePath = process.env.NEXT_PUBLIC_BASE_PATH || '';
 const vowelMarks = /[\u064b-\u065f\u0670]/g;
 const persianLetters = /[\u0621-\u063a\u0641-\u064a\u067e\u0686\u0698\u06a9\u06af\u06cc]/u;
 const plainPersian = (value: string) => value.replace(vowelMarks, '');
@@ -17,22 +17,6 @@ const normalizedLetter = (value: string) => value.replace(/[آأإ]/g, 'ا').rep
 const separatedLetters = (word: string) => Array.from(plainPersian(word).normalize('NFC'))
   .filter((character) => persianLetters.test(character));
 
-const persianFontFaces = `
-  @font-face { font-family: 'Dabestan Vazirmatn'; src: url('${basePath}/fonts/Vazirmatn.ttf') format('truetype'); font-weight: 100 900; font-display: swap; }
-  @font-face { font-family: 'Dabestan Naskh'; src: url('${basePath}/fonts/NotoNaskhArabic.ttf') format('truetype'); font-weight: 100 900; font-display: swap; }
-  @font-face { font-family: 'Dabestan Kufi'; src: url('${basePath}/fonts/NotoKufiArabic.ttf') format('truetype'); font-weight: 100 900; font-display: swap; }
-  @font-face { font-family: 'Dabestan Nastaliq'; src: url('${basePath}/fonts/NotoNastaliqUrdu.ttf') format('truetype'); font-weight: 400 700; font-display: swap; }
-`;
-
-const persianFonts = [
-  { id: 'modern', label: 'Modern', family: "'Dabestan Vazirmatn', Tahoma, sans-serif" },
-  { id: 'naskh', label: 'Naskh', family: "'Dabestan Naskh', 'Noto Naskh Arabic', serif" },
-  { id: 'kufi', label: 'Kufi', family: "'Dabestan Kufi', sans-serif" },
-  { id: 'nastaliq', label: 'Nastaliq', family: "'Dabestan Nastaliq', serif" },
-] as const;
-
-type PersianFontId = typeof persianFonts[number]['id'] | 'compare';
-
 export function DictionaryPage() {
   const [collection, setCollection] = useState<'turkish' | 'english'>('turkish');
   const [query, setQuery] = useState('');
@@ -40,7 +24,7 @@ export function DictionaryPage() {
   const [showVowels, setShowVowels] = useState(false);
   const [persianFont, setPersianFont] = useState<PersianFontId>('modern');
   const [page, setPage] = useState(1);
-  const activeFont = persianFonts.find((font) => font.id === persianFont) || persianFonts[0];
+  const activeFont = activePersianFont(persianFont);
 
   const entries = useMemo(() => collection === 'turkish'
     ? turkishBridgeWords.map((entry) => ({
@@ -88,24 +72,7 @@ export function DictionaryPage() {
           <button onClick={() => setCollection('english')} className={`rounded-xl px-4 py-2.5 text-sm font-bold transition ${collection === 'english' ? 'bg-[#173e33] text-white shadow-sm' : 'text-[#66736c] hover:text-[#173e33]'}`} aria-pressed={collection === 'english'}>English bridge</button>
         </div>
 
-        <div className="mb-5 rounded-3xl border border-[#ddd8cb] bg-[#f8f5ed] p-4 sm:p-5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[.13em] text-[#65736b]"><Type className="size-4 text-[#a6631d]" /> Persian font practice</p>
-            <p className="text-[11px] text-[#7c857f]">The letters stay the same even when their proportions change.</p>
-          </div>
-          <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5" role="radiogroup" aria-label="Persian dictionary font">
-            {persianFonts.map((font) => (
-              <button key={font.id} onClick={() => setPersianFont(font.id)} role="radio" aria-checked={persianFont === font.id} className={`rounded-2xl border px-3 py-2.5 text-center transition ${persianFont === font.id ? 'border-[#173e33] bg-[#173e33] text-white shadow-sm' : 'border-[#ddd8cb] bg-white text-[#41554b] hover:border-[#c99150]'}`}>
-                <span className="block text-2xl leading-9" dir="rtl" style={{ fontFamily: font.family }}>فارسی</span>
-                <span className="block text-[10px] font-bold uppercase tracking-[.12em]">{font.label}</span>
-              </button>
-            ))}
-            <button onClick={() => setPersianFont('compare')} role="radio" aria-checked={persianFont === 'compare'} className={`rounded-2xl border px-3 py-2.5 text-center transition ${persianFont === 'compare' ? 'border-[#173e33] bg-[#173e33] text-white shadow-sm' : 'border-[#ddd8cb] bg-white text-[#41554b] hover:border-[#c99150]'}`}>
-              <span className="grid h-9 place-items-center text-lg font-bold">4×</span>
-              <span className="block text-[10px] font-bold uppercase tracking-[.12em]">Compare all</span>
-            </button>
-          </div>
-        </div>
+        <div className="mb-5"><PersianFontPicker value={persianFont} onChange={setPersianFont} ariaLabel="Persian dictionary font" /></div>
 
         <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_auto]">
           <label className="relative block">
