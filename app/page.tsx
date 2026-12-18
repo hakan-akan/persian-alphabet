@@ -30,8 +30,9 @@ import { ReviewPractice } from './review-practice';
 import { FamilyLessons } from './family-lessons';
 import { VowelLessons } from './vowel-lessons';
 import { DictionaryPage } from './dictionary-page';
-import { speakPersian, SpeechPreferences } from './persian-speech';
+import { persianLetterNames, speakPersian, SpeechPreferences } from './persian-speech';
 import { activePersianFont, PersianFontPicker, persianFontFaces, persianFonts, type PersianFontId } from './persian-fonts';
+import { RecallPad } from './recall-pad';
 
 type Mode = 'learn' | 'trace' | 'families' | 'vowels' | 'dictionary' | 'review' | 'quiz';
 export const dynamic = 'force-static';
@@ -90,6 +91,7 @@ export default function Home() {
   const [quizAnswer, setQuizAnswer] = useState<number | null>(null);
   const [quizScore, setQuizScore] = useState(0);
   const [quizTotal, setQuizTotal] = useState(0);
+  const [quizMethod, setQuizMethod] = useState<'choose' | 'write'>('write');
   const [persianFont, setPersianFont] = useState<PersianFontId>('modern');
 
   const current = alphabet[selectedIndex];
@@ -221,6 +223,13 @@ export default function Home() {
     setQuizTotal(0);
   };
 
+  const rateWrittenRecall = (remembered: boolean) => {
+    setQuizTotal((value) => value + 1);
+    if (remembered) setQuizScore((value) => value + 1);
+    setQuizIndex((value) => (value + 5) % alphabet.length);
+    setQuizAnswer(null);
+  };
+
   return (
     <main className="min-h-screen bg-[#f7f5ef] pb-20 text-[#26362f] md:pb-0">
       <style>{persianFontFaces}</style>
@@ -241,7 +250,7 @@ export default function Home() {
             <ModeButton active={mode === 'vowels'} icon={<Waves />} label="Vowels" onClick={() => setMode('vowels')} />
             <ModeButton active={mode === 'dictionary'} icon={<BookOpenText />} label="Dictionary" onClick={() => setMode('dictionary')} />
             <ModeButton active={mode === 'review'} icon={<BrainCircuit />} label="Review" onClick={() => setMode('review')} />
-            <ModeButton active={mode === 'quiz'} icon={<Trophy />} label="Quiz" onClick={() => setMode('quiz')} />
+            <ModeButton active={mode === 'quiz'} icon={<Trophy />} label="Recall" onClick={() => setMode('quiz')} />
           </nav>
 
           <div className="flex items-center gap-3">
@@ -259,10 +268,10 @@ export default function Home() {
         <div className="mb-5 flex items-end justify-between gap-4">
           <div>
             <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[.16em] text-[#a56c28]">
-              <Sparkles className="size-3.5" /> {mode === 'learn' ? `Lesson ${selectedIndex + 1} of 32` : mode === 'trace' ? `Writing practice · ${current.name}` : mode === 'families' ? 'Letter families' : mode === 'vowels' ? 'Vowel guide' : mode === 'dictionary' ? 'Persian in English' : mode === 'review' ? 'Memory practice' : 'Quick quiz'}
+              <Sparkles className="size-3.5" /> {mode === 'learn' ? `Lesson ${selectedIndex + 1} of 32` : mode === 'trace' ? `Writing practice · ${current.name}` : mode === 'families' ? 'Letter families' : mode === 'vowels' ? 'Vowel guide' : mode === 'dictionary' ? 'Persian in English' : mode === 'review' ? 'Memory practice' : 'Reverse recall'}
             </p>
             <h1 className="font-display mt-2 text-2xl font-bold tracking-tight sm:text-3xl">
-              {mode === 'learn' ? 'Meet the Persian alphabet' : mode === 'trace' ? 'Build muscle memory' : mode === 'families' ? 'Separate similar letters' : mode === 'vowels' ? 'Read the vowels you cannot see' : mode === 'dictionary' ? 'Discover Persian roots in English' : mode === 'review' ? 'Review at the right time' : 'Test what you remember'}
+              {mode === 'learn' ? 'Meet the Persian alphabet' : mode === 'trace' ? 'Build muscle memory' : mode === 'families' ? 'Separate similar letters' : mode === 'vowels' ? 'Read the vowels you cannot see' : mode === 'dictionary' ? 'Discover Persian roots in English' : mode === 'review' ? 'Review at the right time' : 'Produce the letter from memory'}
             </h1>
           </div>
           <div className="hidden w-[250px] sm:block">
@@ -442,42 +451,62 @@ export default function Home() {
               <div className="border-b border-[#e2ded3] bg-[#173e33] px-6 py-7 text-white sm:px-10">
                 <div className="flex items-center justify-between gap-4">
                   <div>
-                    <p className="text-xs font-bold uppercase tracking-[.18em] text-[#a9c8b9]">Question {quizTotal + 1}</p>
-                    <h2 className="font-display mt-2 text-2xl font-bold">Which one is {alphabet[quizIndex].name}?</h2>
+                    <p className="text-xs font-bold uppercase tracking-[.18em] text-[#a9c8b9]">Reverse recall · question {quizTotal + 1}</p>
+                    <h2 className="font-display mt-2 text-2xl font-bold">Start with the sound, produce the Persian letter</h2>
                   </div>
                   <div className="rounded-full bg-white/10 px-4 py-2 text-sm font-bold">Score {quizScore} / {quizTotal}</div>
                 </div>
               </div>
               <div className="p-6 sm:p-10">
-                <p className="mb-5 text-sm text-[#6e7972]">Choose the Persian letter that matches the name.</p>
-                <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                  {optionIndexes.map((index) => {
-                    const isCorrect = index === quizIndex;
-                    const isChosen = quizAnswer === index;
-                    const showCorrect = quizAnswer !== null && isCorrect;
-                    const showWrong = quizAnswer !== null && isChosen && !isCorrect;
-                    return (
-                      <button
-                        key={alphabet[index].letter}
-                        onClick={() => answerQuiz(index)}
-                        className={`font-persian relative grid min-h-36 place-items-center rounded-3xl border-2 text-7xl transition-all ${showCorrect ? 'border-[#3f8066] bg-[#e9f5ee] text-[#245c48]' : showWrong ? 'border-[#c96a5e] bg-[#fff0ed] text-[#9e4037]' : 'border-[#dedbd0] bg-[#fbfaf6] text-[#31473d] hover:-translate-y-1 hover:border-[#d89a4b] hover:shadow-lg'}`}
-                        aria-label={`Answer ${alphabet[index].name}`}
-                      >
-                        {alphabet[index].letter}
-                        {showCorrect && <CircleCheck className="absolute right-3 top-3 size-5" />}
-                      </button>
-                    );
-                  })}
+                <div className="mb-6 flex flex-wrap gap-2" role="tablist" aria-label="Recall method">
+                  <button role="tab" aria-selected={quizMethod === 'write'} onClick={() => { setQuizMethod('write'); setQuizAnswer(null); }} className={`flex items-center gap-2 rounded-full border px-4 py-2.5 text-xs font-bold transition ${quizMethod === 'write' ? 'border-[#173e33] bg-[#173e33] text-white' : 'border-[#ddd9ce] bg-white text-[#68746c] hover:border-[#d49a50]'}`}><PenLine className="size-4" /> Write from memory</button>
+                  <button role="tab" aria-selected={quizMethod === 'choose'} onClick={() => { setQuizMethod('choose'); setQuizAnswer(null); }} className={`flex items-center gap-2 rounded-full border px-4 py-2.5 text-xs font-bold transition ${quizMethod === 'choose' ? 'border-[#173e33] bg-[#173e33] text-white' : 'border-[#ddd9ce] bg-white text-[#68746c] hover:border-[#d49a50]'}`}><Shapes className="size-4" /> Choose a letter</button>
                 </div>
 
-                {quizAnswer !== null && (
-                  <div className={`mt-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl p-5 ${quizAnswer === quizIndex ? 'bg-[#e9f5ee] text-[#285743]' : 'bg-[#fff1e4] text-[#794e25]'}`}>
-                    <div>
-                      <p className="font-bold">{quizAnswer === quizIndex ? 'Exactly right!' : `Good try — ${alphabet[quizIndex].name} is ${alphabet[quizIndex].letter}.`}</p>
-                      <p className="mt-1 text-sm opacity-80">It makes {alphabet[quizIndex].sound}. Example: {alphabet[quizIndex].transliteration} · {alphabet[quizIndex].meaning}.</p>
+                {quizMethod === 'write' ? (
+                  <RecallPad
+                    target={alphabet[quizIndex]}
+                    forms={letterForms(alphabet[quizIndex].letter, alphabet[quizIndex].connectsLeft)}
+                    onPlay={() => void speakPersian(persianLetterNames[quizIndex], quizIndex)}
+                    onResult={rateWrittenRecall}
+                  />
+                ) : (
+                  <>
+                    <div className="mb-5 rounded-2xl bg-[#f7f2e8] p-5 text-center">
+                      <p className="text-xs font-bold uppercase tracking-[.15em] text-[#8d704d]">Choose the Persian letter for</p>
+                      <p className="mt-2 font-display text-3xl font-bold text-[#173e33]">{alphabet[quizIndex].soundShort}</p>
+                      <p className="mt-1 text-sm text-[#6e7972]">{alphabet[quizIndex].name} · {alphabet[quizIndex].sound}</p>
                     </div>
-                    <Button onClick={nextQuestion} className="h-11 rounded-full bg-[#173e33] px-5 text-white hover:bg-[#245849]">Next question <ChevronRight /></Button>
-                  </div>
+                    <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                      {optionIndexes.map((index) => {
+                        const isCorrect = index === quizIndex;
+                        const isChosen = quizAnswer === index;
+                        const showCorrect = quizAnswer !== null && isCorrect;
+                        const showWrong = quizAnswer !== null && isChosen && !isCorrect;
+                        return (
+                          <button
+                            key={alphabet[index].letter}
+                            onClick={() => answerQuiz(index)}
+                            className={`font-persian relative grid min-h-36 place-items-center rounded-3xl border-2 text-7xl transition-all ${showCorrect ? 'border-[#3f8066] bg-[#e9f5ee] text-[#245c48]' : showWrong ? 'border-[#c96a5e] bg-[#fff0ed] text-[#9e4037]' : 'border-[#dedbd0] bg-[#fbfaf6] text-[#31473d] hover:-translate-y-1 hover:border-[#d89a4b] hover:shadow-lg'}`}
+                            aria-label={`Answer ${alphabet[index].name}`}
+                          >
+                            {alphabet[index].letter}
+                            {showCorrect && <CircleCheck className="absolute right-3 top-3 size-5" />}
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    {quizAnswer !== null && (
+                      <div className={`mt-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl p-5 ${quizAnswer === quizIndex ? 'bg-[#e9f5ee] text-[#285743]' : 'bg-[#fff1e4] text-[#794e25]'}`}>
+                        <div>
+                          <p className="font-bold">{quizAnswer === quizIndex ? 'Exactly right!' : `Good try — ${alphabet[quizIndex].name} is ${alphabet[quizIndex].letter}.`}</p>
+                          <p className="mt-1 text-sm opacity-80">It makes {alphabet[quizIndex].sound}. Example: {alphabet[quizIndex].transliteration} · {alphabet[quizIndex].meaning}.</p>
+                        </div>
+                        <Button onClick={nextQuestion} className="h-11 rounded-full bg-[#173e33] px-5 text-white hover:bg-[#245849]">Next question <ChevronRight /></Button>
+                      </div>
+                    )}
+                  </>
                 )}
 
                 {quizTotal > 0 && (
@@ -510,7 +539,7 @@ export default function Home() {
         <MobileMode active={mode === 'vowels'} icon={<Waves />} label="Vowels" onClick={() => setMode('vowels')} />
         <MobileMode active={mode === 'dictionary'} icon={<BookOpenText />} label="Words" onClick={() => setMode('dictionary')} />
         <MobileMode active={mode === 'review'} icon={<BrainCircuit />} label="Review" onClick={() => setMode('review')} />
-        <MobileMode active={mode === 'quiz'} icon={<Trophy />} label="Quiz" onClick={() => setMode('quiz')} />
+        <MobileMode active={mode === 'quiz'} icon={<Trophy />} label="Recall" onClick={() => setMode('quiz')} />
       </nav>
 
       {notice && (
